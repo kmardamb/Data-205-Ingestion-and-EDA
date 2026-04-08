@@ -1,0 +1,131 @@
+---
+title: "Data 205 Final Project"
+author: "Karim MardamBey"
+format: html
+editor: visual
+---
+
+```{r = 0}
+# upload necessary libraries needed for data analysis and visualization
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(ggfortify)
+setwd("~/Desktop/Data 205")
+```
+
+
+```{r}
+# ingest both data sets needed for final project
+
+moco_crimes <- read.csv("mococrime.csv")
+moco_housing <- read.csv("mocohousing.csv")
+```
+
+```{r}
+# look at specific column names for both data sets
+colnames(moco_crimes)
+```
+
+```{r}
+colnames(moco_housing)
+```
+
+```{r}
+# rename column names for cleaner naming and graphing for both data sets
+
+names(moco_crimes) <- c("incident_id", "offense_code", "cr_number", "dispatch_time", "start_time", "end_time", "nibrs_code", "victims", "crime1", "crime2", "crime3", "police_district", "block_address", "city", "state", "zip_code", "agency", "place", "sector", "beat", "pra", "address_number", "street_prefix", "street_name", "street_suffix", "street_type", "latitude", "longitude", "police_district_number", "location")
+```
+
+```{r}
+names(moco_housing) <- c( "license_number", "ownership_type", "street_address", "address_line2", "city", "zip_code", "structure_type", "unit_count", "year_built","license_type", "license_status", "tax_account", "location")
+```
+
+```{r}
+# check to see if name changes worked
+colnames(moco_crimes)
+```
+
+```{r}
+colnames(moco_housing)
+```
+
+```{r}
+# remove NAs from both data sets in specific columns
+colSums(is.na(moco_crimes))
+```
+
+```{r}
+moco_crimes_clean <- moco_crimes %>%
+  filter(!is.na(zip_code), !is.na(address_number))
+```
+
+```{r}
+colSums(is.na(moco_housing))
+```
+
+```{r}
+moco_housing_clean <- moco_housing %>%
+  filter(!is.na(year_built))
+```
+
+```{r}
+# separate attached dates and times from the 3 columns to better access specific times
+
+moco_crimes_clean <- moco_crimes_clean %>%
+  separate(dispatch_time, into = c("dispatch_date", "dispatch_time_only"), sep = " ", remove = FALSE) %>%
+  separate(start_time, into = c("start_date", "start_time_only"), sep = " ", remove = FALSE) %>%
+  separate(end_time, into = c("end_date", "end_time_only"), sep = " ", remove = FALSE)
+```
+
+```{r}
+colSums(is.na(moco_crimes_clean))
+```
+
+
+```{r}
+moco_crimes_clean2 <- moco_crimes_clean %>%
+  filter(!is.na(dispatch_time_only), !is.na(end_time_only))
+```
+
+```{r}
+# combine the 3 crime categories
+all_crimes <- moco_crimes_clean2 %>%
+  select(crime1, crime2, crime3) %>%
+  pivot_longer(cols = everything(), values_to = "crime") %>%
+  filter(!is.na(crime), crime != "")
+```
+
+```{r}
+# sort for the top 10 most frequent crimes
+top_10_crimes <- all_crimes %>%
+  count(crime, sort = TRUE) %>%
+  slice_head(n = 10)
+
+top_10_crimes
+```
+
+```{r}
+# first plot to test visual representation of 10 common crimes
+ggplot(top_10_crimes, aes(x = reorder(crime, n), y = n)) +
+  geom_bar(stat = "identity") +
+  coord_flip() +
+  labs(title = "Top 10 Most Common Crimes in Montgomery County", x = "Crime Type", y = "Crime Count") +
+  theme_minimal()
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
